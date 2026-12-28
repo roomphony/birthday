@@ -29,7 +29,7 @@ window.Specials = (() => {
     def.ruler.forEach((r) => { const L = r.insts.map((id) => notes.filter((n) => n.inst === id)).find((x) => x.length === r.at.length); if (!L) return; const T = L.map((n) => n.start).sort((a, b) => a - b); r.at.forEach((p, i) => { if (!M.has(p) || T[i] < M.get(p)) M.set(p, T[i]); }); });
     const K = [...M].sort((a, b) => a[0] - b[0]), n = K.length; if (n < 8) return null;
     for (let i = 1; i < n; i++) { const pace = (K[i][1] - K[i - 1][1]) / (K[i][0] - K[i - 1][0]); if (!(pace > 0.08 && pace < 4)) return null; }
-    const head = (K[4][1] - K[0][1]) / (K[4][0] - K[0][0]), j = K.findIndex((x) => x[0] >= K[n - 1][0] - 24), tail = (K[n - 1][1] - K[j][1]) / (K[n - 1][0] - K[j][0]);
+    const head = (K[4][1] - K[0][1]) / (K[4][0] - K[0][0]), j = Math.min(n - 2, K.findIndex((x) => x[0] >= K[n - 1][0] - 24)), tail = (K[n - 1][1] - K[j][1]) / (K[n - 1][0] - K[j][0]);
     return (t) => { if (t <= K[0][1]) return K[0][0] + (t - K[0][1]) / head; if (t >= K[n - 1][1]) return K[n - 1][0] + (t - K[n - 1][1]) / tail; let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (K[m][1] <= t) a = m; else b = m; } return K[a][0] + (t - K[a][1]) / (K[b][1] - K[a][1]) * (K[b][0] - K[a][0]); };
   }
   const beatOf = (def, notes) => { let m = memo.get(notes); if (!m) memo.set(notes, m = {}); if (!(def.id in m)) m[def.id] = measure(def, notes); return m[def.id]; };
@@ -39,8 +39,9 @@ window.Specials = (() => {
   const saved = () => { try { const x = JSON.parse(window.PAGE_MEMORY.getItem(KEY)); return x && typeof x === 'object' ? x : {}; } catch (e) { return {}; } };
   // 빈칸, 보이지 않는 글자, 앞 글자에 붙는 부호(이모지의 모양 지정 포함)는 뺀다. 한 글자로 세어지는데 그릴 것이 없다
   // 길이는 폭으로 센다: 한글은 1, 로마자와 숫자는 반. max 5 는 한글 다섯 자, 영문 열 자
-  const half = (c) => c < '\u0250', size = (s) => Math.ceil([...s].reduce((a, c) => a + (half(c) ? 0.5 : 1), 0));
-  const clean = (q, s) => { let out = ''; for (const c of String(s ?? '').normalize('NFC').replace(/[\s\p{C}\p{M}\u3164\u2800]/gu, '')) { if (size(out + c) > q.max) break; out += c; } return out; };
+  // 영어 화면에서는 이름 속 빈칸 하나를 남기고(Mary Ann), 휴대폰 글자판이 넣는 둥근 따옴표를 곧은 것으로 바꾼다(O'Neil)
+  const EN = typeof tr === 'function' && tr.en, half = (c) => c < '\u0250', size = (s) => Math.ceil([...s].reduce((a, c) => a + (half(c) ? 0.5 : 1), 0));
+  const clean = (q, s) => { let out = '', w = String(s ?? '').normalize('NFC'); w = EN ? w.replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').replace(/[\p{C}\p{M}\u3164\u2800]/gu, '').trim() : w.replace(/[\s\p{C}\p{M}\u3164\u2800]/gu, ''); for (const c of w) { if (size(out + c) > q.max) break; out += c; } return out.trim(); };
   // 큰 이름의 글자 자리. g 에 글꼴(크기 px)이 정해져 있다. U: 온 폭(한글 한 자가 1), c: 가운데에서 잰 글자마다의 자리, turn: 글자가 피는 음(네 자까지는 한 자에 한 음, 넘으면 고르게 나눈다)
   const row = (name, g, px) => { const w = [...name].map((c) => (half(c) ? Math.min(1, Math.max(0.36, g.measureText(c).width / px + 0.1)) : 1)), U = w.reduce((a, b) => a + b, 0), n = w.length; let x = -U / 2; return { n, U, c: w.map((v) => (x += v) - v / 2), turn: (j, m) => (n <= m ? j : Math.floor(j * m / n)) }; };
   const answers = (def) => { const own = saved()[homeOf(def.id)] || {}; return Object.fromEntries((def.ask || []).map((q) => [q.key, clean(q, own[q.key])]).filter((x) => x[1])); };
@@ -58,11 +59,14 @@ window.Specials = (() => {
     k.look = look; return k;
   }
   // 적은 글자를 그릴 글꼴. 답이 있을 때만 받는다. 받지 못하면(인터넷 없음) 기기 글꼴로 그리고 다음에 다시 받는다
-  const letters = (def, look) => Promise.all((def.fonts || []).filter((f) => f.look === look).map((f) => { if (!faces.has(f.file)) { const x = new FontFace(f.family, `url(${window.PAGE_ROOT}fonts/${f.file})`, { weight: f.weight }); faces.set(f.file, x.load().then(() => { document.fonts.add(x); }, () => { faces.delete(f.file); })); } return faces.get(f.file); }));
+  const face = (f) => { if (!faces.has(f.file)) { const x = new FontFace(f.family, `url(${window.PAGE_ROOT}fonts/${f.file})`, { weight: f.weight }); faces.set(f.file, x.load().then(() => { document.fonts.add(x); }, () => { faces.delete(f.file); })); } return faces.get(f.file); };
+  const letters = (def, look) => Promise.all((def.fonts || []).filter((f) => f.look === look).map(face));
+  // 주아체의 라틴 글자. 원래 글꼴에 없는 é, ñ 같은 유럽 글자를 더한 조각이다(tools/birthday_latin.py). 영어 화면의 무대는 정해진 글귀도 이것으로 쓰므로 늘 받는다
+  const latin = () => face({ family: 'BirthdayJua', weight: '400', file: 'birthday-jua-latin.woff2' });
 
   return {
     want, urls: (file) => { const id = idOf(file); return id ? [url(id), ...(homeOf(id) === 'birthday' ? ['/special-birthday.local.js?v=2'] : [])] : []; }, // urls: 기기에 저장한 곡과 함께 둘 것
-    list, home: (x) => homeOf(typeof x === 'string' ? idOf(x) : x.id), answers, keep, clean, size, row, look: lookOf, letters, given: (def) => (kits.get(def.id) || {}).given || null,
+    list, home: (x) => homeOf(typeof x === 'string' ? idOf(x) : x.id), answers, keep, clean, size, row, latin, look: lookOf, letters, given: (def) => (kits.get(def.id) || {}).given || null,
     secOf(def, notes, beat) { const at = beatOf(def, notes); let a = 0, b = Math.max(...notes.map((n) => n.end)); for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (at(m) < beat) a = m; else b = m; } return a; }, // 박 → 이 연주의 초
     add(def) { if (!list.some((d) => d.id === def.id)) list.push(def); },
     of(file, notes) { const d = list.find((x) => !dead.has(x.id) && x.fits((file || '').normalize('NFC'))); if (!d || !beatOf(d, notes)) return null; last.set(d.id, file); if (d.ask) kit(d, lookOf(d, file)); return d; },

@@ -7,6 +7,11 @@
   const PLAIN = {
     animals: { name: '그대', open1: '동물 악단', open2: '그대를 위한 작은 음악회', wish: '눈을 감고 소원을 빌어요', blow: '하나, 둘, 셋… 후~', love: '사랑하는 그대', done: '생일 축하해!', last: '오늘처럼 늘 활짝 피어나길', wait1: '처음에는 듣기만 해요', wait2: '악단이 축하 노래를 먼저 연주할게요', sing1: '촛불을 끄면', sing2: '다 같이 노래를 불러요!', now: '자, 이제 다 같이 불러요!', steps: ['듣기', '촛불 끄기', '다 같이 노래'] },
     night: { name: '그대', open1: '밤의 꽃 정원', open2: '그대에게', wish: '눈을 감고, 소원을 하나', blow: ['하나', '둘', '셋', '후'], love: '사랑하는', done: '생일 축하해', last: '오늘처럼 늘 환하게 피어나길' } };
+  // 영어 화면(2026-12-28): 글귀와 가사가 영어로 나온다. 가락과 소리는 같다. 밤의 꽃 정원은 아직 한국어뿐이다
+  // 영어 가사는 음절마다 한 음이다: Hap·py birth·day to you 의 여섯 음절이 앞의 여섯 음에 앉는다. 셋째 줄은 dear 가 한 음을 더 쓰므로 이름이 한 음(LATE 초) 늦게, dear 다음 음부터 핀다
+  const EN = typeof tr === 'function' && tr.en, two = (ko, en) => (EN ? en : ko), LATE = two(0, .74), HBD = two('생일 축하합니다', 'Hap·py birth·day to you'), DEAR = two([102.65, 103.18, 103.36, 104.09], [102.65, 103.18, 103.36, 104.09, 104.82]), NAMED = two([104.82, 105.56, 106.27, 106.9], [105.56, 106.27, 106.9]);
+  if (EN) PLAIN.animals = { name: 'Friend', open1: 'The Animal Band', open2: 'A little birthday concert for you', wish: 'Close your eyes and make a wish', blow: 'One, two, three, blow!', love: 'Hap·py birth·day dear', done: 'Happy birthday!', last: 'May every day bloom like today', wait1: 'First, just listen', wait2: 'The band plays the birthday song for you', sing1: 'Blow out the candles,', sing2: 'then sing along!', now: 'Now, everybody sing!', steps: ['Listen', 'Blow out the candles', 'Sing along'] };
+  const notes = (s) => { let k = 0; if (!s.includes('·')) return [...s].map((c) => [c, c === ' ' ? k : k++]); return [...s].flatMap((c) => (c === '·' ? (k++, []) : c === ' ' ? [[c, k++]] : [[c, k]])); }; // 글자마다 몇째 음인지
   // 보이는 자리. 무대는 1920×1080 그림이고, 화면에 맞춰 가운데를 보이며 모자란 위아래와 양옆은 하늘과 땅이 이어진다
   const V = { m: null, s: 1, x: 0, y: 0, l: 0, t: 0, r: 1920, b: 1080, k: 1, q: 1, low: false, cap: false, ex: 0 };
   let DD = null;
@@ -224,8 +229,8 @@ class Stage{
     if(P.smile&&!K.wind){g.fillStyle='#a63d55';g.beginPath();g.arc(0,y+13,6.6,0,Math.PI);g.closePath();g.fill();el(g,0,y+17.4,3.6,2,'#ff9aa8')}else{g.beginPath();g.arc(-4,y+12.4,4,.05*Math.PI,.9*Math.PI);g.stroke();g.beginPath();g.arc(4,y+12.4,4,.1*Math.PI,.95*Math.PI);g.stroke()}}
 
   nameFlowers(g,t){ // 이름이 꽃으로 핀다: 글자마다 제 음에
-    const at=[104.82,105.56,106.27,106.9];if(t<at[0]||t>126)return;const b=this.beat(t),out=ease(t,120.2,125.5);
-    g.globalCompositeOperation='lighter';g.globalAlpha=.26*ease(t,104.8,106.6)*(1-out);g.drawImage(this.g1.white,300,-40,1320,640);g.globalCompositeOperation='source-over';g.globalAlpha=1;
+    const at=NAMED;if(t<at[0]||t>126)return;const b=this.beat(t),out=ease(t,120.2,125.5);
+    g.globalCompositeOperation='lighter';g.globalAlpha=.26*ease(t,104.8+LATE,106.6+LATE)*(1-out);g.drawImage(this.g1.white,300,-40,1320,640);g.globalCompositeOperation='source-over';g.globalAlpha=1;
     [...this.gift.name].forEach((ch,j)=>{const {Z,c,turn}=this.nr,s=t-at[turn(j,at.length)];if(s<0)return;const k=pop(s/.36),hop=[T.b63,T.b64,T.b65,T.b66,T.b67].reduce((q,a)=>{const v=(t-a)/.5;return v>0&&v<1?Math.max(q,12*4*v*(1-v)):q},0);g.save();g.globalAlpha=1-cl(out*1.5);g.translate(960+c[j]*330*Z*.92,84+170*.92-hop);g.scale(.92*k*Z,.92*k*Z);g.font='300px BirthdayJua, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.strokeStyle='rgba(74,36,120,.9)';g.lineWidth=30;g.strokeText(ch,0,0);g.strokeStyle='#fff6ea';g.lineWidth=12;g.strokeText(ch,0,0);{const q=g.createLinearGradient(0,-150,0,150);q.addColorStop(0,'#ff8fb4');q.addColorStop(1,'#f2609a');g.fillStyle=q}g.fillText(ch,0,0);g.restore()});
     for(const f of this.letters){const s=t-at[this.nr.turn(f.j,at.length)]-f.d*.5;if(s<0)continue;const k0=pop(s/.42),wave=1+.07*Math.sin(b*Math.PI*2/3-f.x/170)*(1-out);const o=cl(out*1.7-f.d*1.4-rnd(f.x|0,2)*.25),r=f.r*1.32*k0*wave*(1-o),beatHop=[T.b63,T.b64,T.b65,T.b66,T.b67].reduce((q,a)=>{const v=(t-a)/.5;return v>0&&v<1?Math.max(q,12*4*v*(1-v)):q},0);if(r<=.4)continue;g.save();g.translate(f.x+o*30*Math.sin(f.a),f.y-beatHop-o*70);g.rotate(f.a+Math.sin(b*.5+f.a)*.15);g.drawImage(this.fl[f.c][0],-r,-r,r*2,r*2);g.restore()}}
 
@@ -235,9 +240,9 @@ class Stage{
     // 만개의 꽃보라: 첫 박과 봉우리 세 번
     for(const [at,n,ox,oy,pw] of [[T.bloom,150,960,300,1],[T.b64,70,330,420,.72],[T.b64,70,1590,420,.72],[T.b66,150,960,430,1],[T.b67,90,960,380,.9]]){const s=t-at;if(s<0||s>4.2)continue;for(let i=0;i<n;i++){const an=rnd(i,at)*TAU,v=(330+rnd(i,at+1)*900)*pw,d=v*(1-Math.exp(-s*2.1))/1.15,x=ox+Math.cos(an)*d+Math.sin(s*2+i)*16,y=oy+Math.sin(an)*d*.72+70*s*s*.55,r=12+rnd(i,at+2)*14;g.save();g.translate(x,y);g.rotate(an+s*(1.5+rnd(i,3)*2));g.scale(1,.4+.6*Math.abs(Math.sin(s*3+i)));g.globalAlpha=cl(s*12)*(1-ease(s,2.6,4.2));g.drawImage(i%4?this.petal[i%7]:this.fl[i%7][0],-r,-r,r*2,r*2);g.restore()}}g.globalAlpha=1}
 
-  text(g,s,x,y,size,o={}){size=FS(size);g.save();g.translate(x,y);if(o.sc)g.scale(o.sc,o.sc);g.globalAlpha=o.a??1;g.font=`${size}px BirthdayJua, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.strokeStyle=o.edge||'rgba(58,32,104,.82)';g.lineWidth=size*.17;g.strokeText(s,0,0);g.fillStyle=o.col||'#fff7e6';g.fillText(s,0,0);g.restore()}
+  text(g,s,x,y,size,o={}){size=FS(size);g.save();g.translate(x,y);if(o.sc)g.scale(o.sc,o.sc);g.globalAlpha=o.a??1;g.font=`${size}px BirthdayJua, sans-serif`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.strokeStyle=o.edge||'rgba(58,32,104,.82)';g.lineWidth=size*.17;{const w=g.measureText(s).width,room=(V.r-V.l)*.95;if(w>room)g.scale(room/w,room/w)}g.strokeText(s,0,0);g.fillStyle=o.col||'#fff7e6';g.fillText(s,0,0);g.restore()}
   // 글자가 음마다 하나씩 튀어나온다
-  sing(g,t,s,times,x,y,size,until,cols){if(t<times[0]||t>until+.35)return;g.font=`${size}px BirthdayJua, sans-serif`;const ch=[...s],w=ch.map((c)=>c===' '?size*.34:g.measureText(c).width),tot=w.reduce((a,b)=>a+b,0);let X=x-tot/2,k=0;ch.forEach((c,i)=>{const cx=X+w[i]/2;X+=w[i];if(c===' ')return;const at=times[Math.min(k,times.length-1)];k++;if(t<at)return;const q=t-at,hop=q<.5?-22*4*(q/.5)*(1-q/.5):0;this.text(g,c,cx,y+hop,size,{sc:Math.max(.05,pop(q/.32)),a:1-cl((t-until)/.35),col:cols?cols[(k-1)%cols.length]:undefined})})}
+  sing(g,t,s,times,x,y,size,until,cols){if(t<times[0]||t>until+.35)return;g.font=`${size}px BirthdayJua, sans-serif`;const ch=notes(s);let w=ch.map(([c])=>c===' '?size*.34:g.measureText(c).width),tot=w.reduce((a,b)=>a+b,0);const fit=Math.min(1,(V.r-V.l)*.94/tot);if(fit<1){size*=fit;tot*=fit;w=w.map((v)=>v*fit)}let X=x-tot/2;ch.forEach(([c,k],i)=>{const cx=X+w[i]/2;X+=w[i];if(c===' ')return;const at=times[Math.min(k,times.length-1)];if(t<at)return;const q=t-at,hop=q<.5?-22*4*(q/.5)*(1-q/.5):0;this.text(g,c,cx,y+hop,size,{sc:Math.max(.05,pop(q/.32)),a:1-cl((t-until)/.35),col:cols?cols[k%cols.length]:undefined})})}
   // 아래쪽 차례 표시: 지금 듣는 때인지, 촛불을 끄는 때인지, 부르는 때인지
   steps(g,t,L,a){if(!L||a<=0)return;const on=t<T.hush?0:t<88.8?1:2,size=FS(36),y=V.cap?905:1012;g.save();g.font=`${size}px BirthdayJua, sans-serif`;const w=L.map((x)=>g.measureText(x).width),gap=size*1.7,tot=w.reduce((p,q)=>p+q,0)+gap*(L.length-1),h=size*1.75;g.globalAlpha=a*.62;g.fillStyle='#0d1038';g.beginPath();g.roundRect(960-tot/2-size,y-h/2,tot+size*2,h,h/2);g.fill();g.textBaseline='middle';g.textAlign='left';let x=960-tot/2;L.forEach((k,i)=>{g.globalAlpha=a*(i===on?1:.5);g.fillStyle=i===on?'#ffe08a':'#fff7e6';g.fillText(k,x,y+size*.04);x+=w[i];if(i<L.length-1){g.globalAlpha=a*.45;g.strokeStyle='#fff7e6';g.lineWidth=size*.09;g.lineCap='round';g.lineJoin='round';const c=x+gap/2,r=size*.18;g.beginPath();g.moveTo(c-r*.6,y-r);g.lineTo(c+r*.6,y);g.lineTo(c-r*.6,y+r);g.stroke()}x+=gap});g.restore()}
   words(g,t){
@@ -251,11 +256,11 @@ class Stage{
     a=fade(89.4,90,93.7,94.3);if(a>0)this.text(g,G.now,960,V.cap?430:205,120,{a,sc:.9+.1*pop((t-89.4)/.4),col:'#ffe08a'});
     if(!this.clip)this.steps(g,t,G.steps,fade(11.2,12,96,97.2));
     a=fade(T.wish+.9,T.wish+2.2,82.4,83.3);if(a>0)this.text(g,G.wish,960,108,72,{a});
-    if(t>83.3&&t<88.4){a=1-ease(t,87.2,88.3);const w=G.blow.split(' '),at=[83.55,84.2,84.85,T.blow],X=[640,810,1000,1240];w.forEach((s,i)=>{if(t>=at[i])this.text(g,s,X[i],112,i===3?104:76,{a,sc:Math.max(.05,pop((t-at[i])/.3)),col:i===3?'#ffe08a':'#fff7e6'})})}
-    const L1=[94.46,95.05,95.25,95.93,96.62,97.3,97.97];this.sing(g,t,'생일 축하합니다',L1,960,V.cap?430:205,150,98.3,C);
-    this.sing(g,t,'생일 축하합니다',[98.63,99.13,99.3,99.96,100.63,101.3,101.97],960,V.cap?430:205,150,102.3,C);
-    this.sing(g,t,G.love.split(' ')[0],[102.65,103.18,103.36,104.09],960,t<104.5?205:lerp(205,48,ease(t,104.5,104.95)),t<104.5?150:lerp(150,72,ease(t,104.5,104.95)),119.2,C);
-    this.sing(g,t,'생일 축하합니다',[107.02,107.64,107.85,108.62,109.43,110.4,111.1],960,424,84,119.2,C);
+    if(t>83.3&&t<88.4){a=1-ease(t,87.2,88.3);const w=G.blow.split(' '),at=[83.55,84.2,84.85,T.blow],X=two([640,810,1000,1240],[580,765,985,1270]);w.forEach((s,i)=>{if(t>=at[i])this.text(g,s,X[i],112,i===3?104:76,{a,sc:Math.max(.05,pop((t-at[i])/.3)),col:i===3?'#ffe08a':'#fff7e6'})})}
+    const L1=[94.46,95.05,95.25,95.93,96.62,97.3,97.97];this.sing(g,t,HBD,L1,960,V.cap?430:205,two(150,130),98.3,C);
+    this.sing(g,t,HBD,[98.63,99.13,99.3,99.96,100.63,101.3,101.97],960,V.cap?430:205,two(150,130),102.3,C);
+    const up=ease(t,104.5+LATE,104.95+LATE);this.sing(g,t,two(G.love.split(' ')[0],G.love),DEAR,960,lerp(205,48,up),lerp(two(150,130),72,up),119.2,C);
+    this.sing(g,t,HBD,[107.02,107.64,107.85,108.62,109.43,110.4,111.1],960,424,84,119.2,C);
     a=ease(t,127.6,129);if(a>0){this.text(g,G.done,960,300,82,{a,sc:.94+.06*a,col:'#ffe9b0'});this.text(g,G.last,960,388,42,{a:a*ease(t,131.35,132.6)})}
   }
 }
@@ -577,7 +582,7 @@ Night.prototype.beat=Stage.prototype.beat;Night.prototype.act=Stage.prototype.ac
   // ---- 이름과 글꼴 ----
   // 첫 인사도 이름을 따라간다. 받침이 있으면 '을', 없거나 한글이 아니면 '를'
   const eul = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? '을' : '를'; };
-  const hello = (which, to) => (which === 'night' ? `${to}에게` : `${to}${eul(to)} 위한 작은 음악회`);
+  const hello = (which, to) => (which === 'night' ? `${to}에게` : two(`${to}${eul(to)} 위한 작은 음악회`, `A little birthday concert for ${to}`));
   const giftOf = (which, a, given) => (a && a.to ? { ...PLAIN[which], name: a.to, open2: hello(which, a.to) } : { ...PLAIN[which], ...(given && given.gift && given.gift[which]) });
   // 정해진 글귀의 글자만 담은 작은 글꼴. 써넣은 이름의 글자는 앱이 fonts 의 글꼴을 같은 이름으로 더해 채운다
   let faced = null;
@@ -603,13 +608,13 @@ Night.prototype.beat=Stage.prototype.beat;Night.prototype.act=Stage.prototype.ac
     fits: (name) => /^birthday-(animals|garden)-maru/.test(name),
     look: (name) => (/garden/.test(name) ? 'night' : 'animals'),
     // 묻는 글. at 은 적는 동안 보여 줄 박(이름이 다 핀 자리), from 은 다 적은 뒤 듣기 시작할 박, say 는 그 답이 어디에 나오는지
-    ask: [{ key: 'to', label: { ko: '받는 사람' }, max: 5, default: { ko: '그대' }, at: beatAt(114), from: beatAt(103.6), say: (which, to) => `첫 인사는 “${hello(which, to)}”로 나옵니다.` }],
-    fonts: [{ look: 'animals', family: 'BirthdayJua', weight: '400', file: 'birthday-jua.woff2' }, { look: 'night', family: 'BirthdayMyeongjo', weight: '700', file: 'birthday-myeongjo-700.woff2' }, { look: 'night', family: 'BirthdayMyeongjo', weight: '800', file: 'birthday-myeongjo-800.woff2' }],
+    ask: [{ key: 'to', label: { ko: two('받는 사람', 'Name') }, max: two(5, 6), default: { ko: two('그대', 'Friend') }, at: beatAt(114), from: beatAt(two(103.6, 102.3)), say: (which, to) => two(`첫 인사는 “${hello(which, to)}”로 나옵니다.`, `It opens with “${hello(which, to)}”.`) }],
+    fonts: [{ look: 'animals', family: 'BirthdayJua', weight: '400', file: 'birthday-jua.woff2' }, { look: 'animals', family: 'BirthdayJua', weight: '400', file: 'birthday-jua-latin.woff2' }, { look: 'night', family: 'BirthdayMyeongjo', weight: '700', file: 'birthday-myeongjo-700.woff2' }, { look: 'night', family: 'BirthdayMyeongjo', weight: '800', file: 'birthday-myeongjo-800.woff2' }],
     // 영상으로 받는 대목(clip.js). card 부터 끝 카드. after 가 있으면 곡의 끝까지 담고 끝 카드를 그만큼(초) 덧붙인다. guide 는 차례 표시를 그릴지
-    clip: { look: 'animals', poster: beatAt(112), font: 'BirthdayJua', name: (to) => `${to} 생일 축하`, title: (to) => `${to}, 생일 축하해!`, parts: [
-      { key: 'song', label: '노래하는 부분', say: '촛불을 끈 뒤, 다 같이 노래하는 부분이 가로 영상으로 담깁니다.', from: beatAt(90), card: beatAt(119.5), to: beatAt(122.5) },
-      { key: 'full', label: '전체 곡', say: '처음 인사부터 촛불 끄기, 다 같이 노래까지 모두 가로 영상으로 담깁니다. 파일이 크고, 만드는 데 네 배쯤 걸립니다.', from: 0, after: 3.6, guide: true }] },
-    load(which, given) { if (which === 'night') prepare(); return faced || (faced = faces(given)); },
+    clip: { look: 'animals', poster: beatAt(112), font: 'BirthdayJua', name: (to) => two(`${to} 생일 축하`, `Happy birthday ${to}`), title: (to) => two(`${to}, 생일 축하해!`, `Happy birthday, ${to}!`), parts: [
+      { key: 'song', label: two('노래하는 부분', 'The singing part'), say: two('촛불을 끈 뒤, 다 같이 노래하는 부분이 가로 영상으로 담깁니다.', 'A wide video of everyone singing after the candles are blown out.'), from: beatAt(90), card: beatAt(119.5), to: beatAt(122.5) },
+      { key: 'full', label: two('전체 곡', 'Full song'), say: two('처음 인사부터 촛불 끄기, 다 같이 노래까지 모두 가로 영상으로 담깁니다. 파일이 크고, 만드는 데 네 배쯤 걸립니다.', 'A wide video of the whole concert, from the greeting to the candles and the song. The file is larger and takes about four times as long to make.'), from: 0, after: 3.6, guide: true }] },
+    load(which, given) { if (which === 'night') prepare(); faced = faced || faces(given); return EN ? Promise.all([faced, window.Specials.latin()]) : faced; },
     still: () => beatAt(114),
     make(d, W, H) {
       const which = d.look, night = which === 'night', D = dataOf(d), keys = d.inst.map((c) => KEY[c[0]] || ''); view(W, H, night); const own = { ...V };

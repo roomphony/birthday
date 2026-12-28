@@ -42,7 +42,7 @@ window.Clip = (() => {
   }
 
   // ----- 만들기 -----
-  const gone = () => Object.assign(new Error('그만둠'), { stop: true }), breath = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
+  const gone = () => Object.assign(new Error(tr('그만둠', 'Cancelled')), { stop: true }), breath = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
   const AUDIO = { codec: 'mp4a.40.2', sampleRate: RATE, numberOfChannels: 2, bitrate: 192000 };
   async function able(high = true) { // 이 기기에서 쓸 수 있는 가장 좋은 크기. 없으면 null
     if (!window.VideoEncoder || !window.VideoFrame) return null;
@@ -53,7 +53,7 @@ window.Clip = (() => {
     return null;
   }
   async function sound(url, from, len, sig) { const rise = from > 0 ? .3 : .02; // 그 대목만 잘라 앞뒤를 부드럽게
-    const r = await fetch(url, { signal: sig }); if (!r.ok) throw new Error('소리를 받지 못했습니다'); const raw = await r.arrayBuffer(), o = new OfflineAudioContext(2, Math.round(len * RATE), RATE), b = await o.decodeAudioData(raw);
+    const r = await fetch(url, { signal: sig }); if (!r.ok) throw new Error(tr('소리를 받지 못했습니다', 'Could not load the sound')); const raw = await r.arrayBuffer(), o = new OfflineAudioContext(2, Math.round(len * RATE), RATE), b = await o.decodeAudioData(raw);
     const s = o.createBufferSource(), g = o.createGain(); s.buffer = b; g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, rise); g.gain.setValueAtTime(1, len - 2.3); g.gain.linearRampToValueAtTime(0, len - .02); s.connect(g).connect(o.destination); s.start(0, from); return o.startRendering();
   }
   // AAC 인코더는 소리 앞에 빈 조각을 붙인다(애플 2112표본, 다른 기기는 다르다). 앞부분을 다시 풀어 원래 소리와 맞대어 얼마나 밀렸는지 잰다. 그만큼을 목차에서 건너뛴다
@@ -76,7 +76,7 @@ window.Clip = (() => {
     const list = []; let conf = null, bad = null; const enc = new AudioEncoder({ output: (c, m) => { const d = new Uint8Array(c.byteLength); c.copyTo(d); list.push({ data: d, key: true, pts: 0 }); if (m && m.decoderConfig && m.decoderConfig.description) conf = bytes(m.decoderConfig.description); }, error: (e) => { bad = e; } });
     enc.configure(AUDIO); const L = buf.getChannelData(0), R = buf.getChannelData(1), n = buf.length;
     for (let i = 0; i < n; i += 4800) { const k = Math.min(4800, n - i), d = new Float32Array(k * 2); d.set(L.subarray(i, i + k)); d.set(R.subarray(i, i + k), k); const a = new AudioData({ format: 'f32-planar', sampleRate: RATE, numberOfFrames: k, numberOfChannels: 2, timestamp: Math.round(i / RATE * 1e6), data: d }); enc.encode(a); a.close(); }
-    await enc.flush(); enc.close(); if (bad) throw bad; if (!list.length) throw new Error('소리를 옮기지 못했습니다');
+    await enc.flush(); enc.close(); if (bad) throw bad; if (!list.length) throw new Error(tr('소리를 옮기지 못했습니다', 'Could not convert the sound'));
     const own = (conf && asc(conf)) || u8(0x11, 0x90); return { video: false, scale: RATE, step: 1024, conf: own, list, len: n, skip: await lag(list, conf || own, L) };
   }
   const bytes = (d) => new Uint8Array(d.buffer ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : d.slice(0));
@@ -92,14 +92,14 @@ window.Clip = (() => {
       if (t < .4) { g.globalAlpha = 1 - t / .4; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); } g.restore(); // 어둠에서 열린다
     } };
   }
-  const soon = (p, ms) => { let k; return Promise.race([p, new Promise((_, no) => { k = setTimeout(() => no(new Error('인코더가 답하지 않음')), ms); })]).finally(() => clearTimeout(k)); };
+  const soon = (p, ms) => { let k; return Promise.race([p, new Promise((_, no) => { k = setTimeout(() => no(new Error(tr('인코더가 답하지 않음', 'The encoder did not answer'))), ms); })]).finally(() => clearTimeout(k)); };
   async function mode(c) { // 사파리(WebKit)는 품질 우선(quality)으로 넣으면 그림이 나오지 않고 멈춘다. 몇 장을 넣어 보고 안 되면 실시간(realtime)으로 만든다
     const cv = document.createElement('canvas'); cv.width = c.width; cv.height = c.height; cv.getContext('2d').fillRect(0, 0, 8, 8); let n = 0, e = null;
     try { e = new VideoEncoder({ output: () => { n++; }, error: () => {} }); e.configure(c); for (let i = 0; i < 8; i++) { const f = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS) }); e.encode(f, { keyFrame: !i }); f.close(); } await soon(e.flush(), 1500); } catch (x) { n = 0; } finally { if (e && e.state !== 'closed') e.close(); cv.width = 0; }
     return n === 8 ? c : { ...c, latencyMode: 'realtime' };
   }
   async function build(d, to, q, high, J, tell) {
-    const ok = await able(high); if (!ok) throw Object.assign(new Error('못 만드는 기기'), { cannot: true }); await S().letters(d, d.clip.look); if (J.stop) throw gone();
+    const ok = await able(high); if (!ok) throw Object.assign(new Error(tr('못 만드는 기기', 'Not supported on this device')), { cannot: true }); await S().letters(d, d.clip.look); if (J.stop) throw gone();
     const P = painter(d, to, q, ok.width, ok.height), n = Math.round(P.len * FPS), step = 512, list = []; let enc = null, conf = null, color = null, bad = null, lock = null;
     try {
       try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) { /* 화면이 꺼질 수 있다 */ }
@@ -107,30 +107,30 @@ window.Clip = (() => {
       enc = new VideoEncoder({ output: (c, m) => { const b = new Uint8Array(c.byteLength); c.copyTo(b); list.push({ data: b, key: c.type === 'key', pts: Math.round(c.timestamp * FPS / 1e6) * step }); const x = m && m.decoderConfig; if (x && x.description) { conf = bytes(x.description); const s = x.colorSpace; color = s && [{ bt709: 1, bt470bg: 5, smpte170m: 6 }[s.primaries], { bt709: 1, smpte170m: 6, 'iec61966-2-1': 13 }[s.transfer], { rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6 }[s.matrix]]; if (color && color.some((v) => v === undefined)) color = null; } }, error: (e) => { bad = e; } });
       enc.configure(await mode(ok)); let idle = 0;
       for (let i = 0; i < n; i++) {
-        idle = 0; while (enc.encodeQueueSize > 6 && !J.stop && !bad) { if (++idle > 400) throw new Error('인코더가 멈춤'); await new Promise((r) => { enc.addEventListener('dequeue', r, { once: true }); setTimeout(r, 50); }); } // 화면이 가려지면 시계가 느려지므로 인코더의 알림을 먼저 믿는다
+        idle = 0; while (enc.encodeQueueSize > 6 && !J.stop && !bad) { if (++idle > 400) throw new Error(tr('인코더가 멈춤', 'The encoder stopped')); await new Promise((r) => { enc.addEventListener('dequeue', r, { once: true }); setTimeout(r, 50); }); } // 화면이 가려지면 시계가 느려지므로 인코더의 알림을 먼저 믿는다
         if (J.stop) throw gone(); if (bad) throw bad;
         P.paint(i / FPS); const f = new VideoFrame(P.cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS), alpha: 'discard' }); enc.encode(f, { keyFrame: i % 60 === 0 }); f.close(); tell(i + 1, n, P.cv, i === Math.round(P.poster * FPS)); await breath();
       }
-      await soon(enc.flush(), 30000); if (J.stop) throw gone(); if (bad) throw bad; if (!conf || list.length !== n) throw new Error(`그림 ${list.length}/${n}`);
+      await soon(enc.flush(), 30000); if (J.stop) throw gone(); if (bad) throw bad; if (!conf || list.length !== n) throw new Error(`${tr(`그림 ${list.length}/${n}`, `Frame ${list.length}/${n}`)}`);
       return mp4({ video: true, w: ok.width, h: ok.height, scale: FPS * step, step, conf, color, list, len: n * step }, a);
     } finally { if (enc && enc.state !== 'closed') enc.close(); if (lock) lock.release().catch(() => {}); P.end(); }
   }
 
   // ----- 화면 -----
   function place() { // '받는 사람' 단추의 오른쪽. 자리가 모자라면 그 아래. ask.js 가 자리를 잡을 때마다 부른다
-    const b = $('clip-btn'), a = $('ask-btn'), d = here(); b.hidden = !d || a.hidden; if (b.hidden || full.on) return; if (!b.firstChild) b.innerHTML = `${ICON}영상 받기`;
+    const b = $('clip-btn'), a = $('ask-btn'), d = here(); b.hidden = !d || a.hidden; if (b.hidden || full.on) return; if (!b.firstChild) b.innerHTML = `${ICON}${tr('영상 받기', 'Get a video')}`;
     const s = $('stream'), x = a.offsetLeft + a.offsetWidth + 8, tight = x + b.offsetWidth > s.offsetLeft + s.offsetWidth - 54; b.style.left = `${tight ? a.offsetLeft : x}px`; b.style.top = `${a.offsetTop + (tight ? 46 : 0)}px`;
   }
-  const B = () => $('clip-box'), title = () => `${def.clip.name(who)}${part === def.clip.parts[0] ? '' : ` ${part.label}`}${fine ? '' : ' 저화질'}`, id = () => `${part.key}-${fine ? 'hd' : 'sd'}`, pic = '<div class="pv"><canvas width="960" height="540"></canvas><span class="ln"></span></div>', act = (...L) => `<div class="act">${L.join('')}</div>`, btn = (v, t, c = '') => `<button type="button" data-clip="${v}"${c && ` class="${c}"`}>${t}</button>`;
+  const B = () => $('clip-box'), title = () => `${def.clip.name(who)}${part === def.clip.parts[0] ? '' : ` ${part.label}`}${fine ? '' : tr(' 저화질', ' low quality')}`, id = () => `${part.key}-${fine ? 'hd' : 'sd'}`, pic = '<div class="pv"><canvas width="960" height="540"></canvas><span class="ln"></span></div>', act = (...L) => `<div class="act">${L.join('')}</div>`, btn = (v, t, c = '') => `<button type="button" data-clip="${v}"${c && ` class="${c}"`}>${t}</button>`;
   const text = (sel, s) => { const e = B().querySelector(sel); if (e) e.textContent = s; };
   const show = (src) => { const c = B().querySelector('.pv canvas'); if (c && src.width) c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); };
   const shareable = (f) => { try { return matchMedia('(pointer:coarse)').matches && Boolean(navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { return false; } };
   function paint(v) { // 이름은 글자로만 넣는다(textContent)
     view = v; const b = B(); let first = '';
-    if (v === 'ask') { b.innerHTML = `<h3></h3>${pic}<div class="pk" role="group" aria-label="담을 부분">${def.clip.parts.map((q) => `<button type="button" data-clip="pick" data-part="${q.key}">${q.label}<i></i></button>`).join('')}</div><div class="pk ql" role="group" aria-label="화질">${btn('hd', '고화질<i></i>')}${btn('sd', '저화질<i></i>')}</div><p class="sy"></p><p class="m">이 기기에서 만듭니다. 이름은 서버로 보내지 않습니다. 끝에 OpenKapell 주소가 잠깐 나옵니다.</p>${act(btn('close', '취소'), btn('make', '영상 만들기', 'g'))}`; text('h3', `${def.clip.name(who)} 영상`); mark(); first = 'make'; }
-    if (v === 'make') { b.innerHTML = `<h3>영상을 만들고 있어요</h3>${pic}<div class="pn"><span></span><b>0%</b></div><div class="bar" role="progressbar" aria-label="영상 만들기" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="m">다 될 때까지 이 화면을 켜 두세요.</p>${act(btn('stop', '그만두기', 'e'))}`; text('.pn span', `${title()} 영상`); first = 'stop'; }
-    if (v === 'done') { const f = file(), s = shareable(f); b.innerHTML = `<h3>영상이 다 됐어요</h3><button type="button" class="x" data-clip="close" aria-label="닫기">${X}</button><div class="pv"><video controls playsinline preload="metadata"></video></div><p><span></span> <i></i></p>${s ? act(btn('save', '저장', 'e'), btn('send', '친구에게 보내기', 'g')) : act(btn('close', '닫기'), btn('save', '내려받기', 'g'))}${act(btn('other', '다른 영상도 만들기', 'e'))}<p class="m">${s ? '친구에게 보내기를 누르면 공유 창이 열립니다.' : '메신저로 보낼 때 파일로 보내면 화질이 그대로입니다.'}</p>`; text('p span', f.name); text('p i', `· ${size(f.size)}`); const e = b.querySelector('video'); const m = made.get(id()); if (m.poster) e.poster = m.poster; e.src = m.url; first = s ? 'send' : 'save'; }
-    if (v === 'fail' || v === 'cannot') { b.innerHTML = v === 'fail' ? `<h3>영상을 만들지 못했어요</h3><p>인터넷 연결을 확인하고 다시 해 보세요. 만드는 동안 다른 앱으로 가면 멈출 수 있습니다.</p>${act(btn('close', '닫기'), btn('make', '다시 하기', 'g'))}` : `<h3>이 브라우저에서는 만들 수 없어요</h3><p>영상을 만드는 기능이 없는 브라우저입니다. 새 버전으로 올리거나 컴퓨터의 크롬에서 열어 주세요.</p>${act(btn('close', '닫기', 'e'))}`; first = v === 'fail' ? 'make' : 'close'; }
+    if (v === 'ask') { b.innerHTML = `<h3></h3>${pic}<div class="pk" role="group" aria-label="${tr('담을 부분', 'What to include')}">${def.clip.parts.map((q) => `<button type="button" data-clip="pick" data-part="${q.key}">${q.label}<i></i></button>`).join('')}</div><div class="pk ql" role="group" aria-label="${tr('화질', 'Quality')}">${btn('hd', `${tr('고화질', 'High')}<i></i>`)}${btn('sd', `${tr('저화질', 'Low')}<i></i>`)}</div><p class="sy"></p><p class="m">${tr('이 기기에서 만듭니다. 이름은 서버로 보내지 않습니다. 끝에 OpenKapell 주소가 잠깐 나옵니다.', 'The video is made on this device. The name is not sent to a server. The OpenKapell address appears briefly at the end.')}</p>${act(btn('close', tr('취소', 'Cancel')), btn('make', tr('영상 만들기', 'Make the video'), 'g'))}`; text('h3', `${tr(`${def.clip.name(who)} 영상`, `${def.clip.name(who)} video`)}`); mark(); first = 'make'; }
+    if (v === 'make') { b.innerHTML = `<h3>${tr('영상을 만들고 있어요', 'Making your video')}</h3>${pic}<div class="pn"><span></span><b>0%</b></div><div class="bar" role="progressbar" aria-label="${tr('영상 만들기', 'Making the video')}" aria-valuemin="0" aria-valuemax="100"><i></i></div><p class="m">${tr('다 될 때까지 이 화면을 켜 두세요.', 'Please keep this screen on until it is done.')}</p>${act(btn('stop', tr('그만두기', 'Stop'), 'e'))}`; text('.pn span', `${tr(`${title()} 영상`, `${title()} video`)}`); first = 'stop'; }
+    if (v === 'done') { const f = file(), s = shareable(f); b.innerHTML = `<h3>${tr('영상이 다 됐어요', 'Your video is ready')}</h3><button type="button" class="x" data-clip="close" aria-label="${tr('닫기', 'Close')}">${X}</button><div class="pv"><video controls playsinline preload="metadata"></video></div><p><span></span> <i></i></p>${s ? act(btn('save', tr('저장', 'Save'), 'e'), btn('send', tr('친구에게 보내기', 'Send to a friend'), 'g')) : act(btn('close', tr('닫기', 'Close')), btn('save', tr('내려받기', 'Download'), 'g'))}${act(btn('other', tr('다른 영상도 만들기', 'Make another video'), 'e'))}<p class="m">${s ? tr('친구에게 보내기를 누르면 공유 창이 열립니다.', '“Send to a friend” opens the share sheet.') : tr('메신저로 보낼 때 파일로 보내면 화질이 그대로입니다.', 'In a messenger, send it as a file to keep the quality.')}</p>`; text('p span', f.name); text('p i', `· ${size(f.size)}`); const e = b.querySelector('video'); const m = made.get(id()); if (m.poster) e.poster = m.poster; e.src = m.url; first = s ? 'send' : 'save'; }
+    if (v === 'fail' || v === 'cannot') { b.innerHTML = v === 'fail' ? `<h3>${tr('영상을 만들지 못했어요', 'Could not make the video')}</h3><p>${tr('인터넷 연결을 확인하고 다시 해 보세요. 만드는 동안 다른 앱으로 가면 멈출 수 있습니다.', 'Check your connection and try again. It may stop if you switch to another app while it is being made.')}</p>${act(btn('close', tr('닫기', 'Close')), btn('make', tr('다시 하기', 'Try again'), 'g'))}` : `<h3>${tr('이 브라우저에서는 만들 수 없어요', 'This browser cannot make videos')}</h3><p>${tr('영상을 만드는 기능이 없는 브라우저입니다. 새 버전으로 올리거나 컴퓨터의 크롬에서 열어 주세요.', 'This browser has no video maker. Update it, or open the app in Chrome on a computer.')}</p>${act(btn('close', tr('닫기', 'Close'), 'e'))}`; first = v === 'fail' ? 'make' : 'close'; }
     const f = b.querySelector(`[data-clip=${first}]`); if (f) f.focus({ preventScroll: true });
   }
   const file = () => new File([made.get(id()).blob], `${title().replace(/[\\/:*?"<>|]/g, '')}.mp4`, { type: 'video/mp4' });
@@ -139,13 +139,13 @@ window.Clip = (() => {
     def = d; was = state.playing; if (was) audioEl.pause(); me.on = true; if (made.who !== who || made.def !== d) { drop(); part = null; } made.who = who; made.def = d; if (!part || !def.clip.parts.includes(part) || !made.has(id())) { part = def.clip.parts[0]; fine = true; } B().showModal(); if (made.has(id())) paint('done'); else ask();
   }
   function mark() { // 고른 대목을 보인다. 길이는 그림을 그릴 때 안다
-    const on = { pick: (b) => b.dataset.part === part.key, hd: () => fine, sd: () => !fine }; B().querySelectorAll('.pk button').forEach((b) => b.setAttribute('aria-pressed', on[b.dataset.clip](b))); text('.sy', part.say); text('[data-clip=make]', made.has(id()) ? '만든 영상 보기' : '영상 만들기');
-    const n = lens[part.key]; if (n) { text('.ln', mmss(n)); text('[data-clip=hd] i', `최대 ${size((6e6 + 192e3) * n / 8)}`); text('[data-clip=sd] i', `최대 ${size((3.5e6 + 192e3) * n / 8)}`); }
+    const on = { pick: (b) => b.dataset.part === part.key, hd: () => fine, sd: () => !fine }; B().querySelectorAll('.pk button').forEach((b) => b.setAttribute('aria-pressed', on[b.dataset.clip](b))); text('.sy', part.say); text('[data-clip=make]', made.has(id()) ? tr('만든 영상 보기', 'Watch the finished video') : tr('영상 만들기', 'Make a video'));
+    const n = lens[part.key]; if (n) { text('.ln', mmss(n)); text('[data-clip=hd] i', `${tr(`최대 ${size((6e6 + 192e3) * n / 8)}`, `Up to ${size((6e6 + 192e3) * n / 8)}`)}`); text('[data-clip=sd] i', `${tr(`최대 ${size((3.5e6 + 192e3) * n / 8)}`, `Up to ${size((3.5e6 + 192e3) * n / 8)}`)}`); }
   }
   const pick = (b) => { part = def.clip.parts.find((q) => q.key === b.dataset.part); mark(); }, hd = () => { fine = true; mark(); }, sd = () => { fine = false; mark(); }, other = () => { part = def.clip.parts.find((q) => q !== part) || part; ask(); }; let lens = {}; // lens: 대목마다의 길이(초)
   function ask() {
     const d = def; paint('ask'); able().then((ok) => { if (!me.on || view !== 'ask') return; if (!ok) paint('cannot'); else if (ok.width < W) { fine = false; B().querySelector('.ql').hidden = true; mark(); } }); // 고화질을 못 만드는 기기에서는 묻지 않는다
-    S().letters(d, d.clip.look).then(() => { if (!me.on || view !== 'ask') return; d.clip.parts.forEach((q, i) => { const P = painter(d, who, q, 960, 540); if (!i) { P.paint(P.poster); show(P.cv); } lens[q.key] = P.len; text(`.pk [data-part=${q.key}] i`, mmss(P.len)); P.end(); }); mark(); }).catch((e) => { console.error('영상 미리보기', e); });
+    S().letters(d, d.clip.look).then(() => { if (!me.on || view !== 'ask') return; d.clip.parts.forEach((q, i) => { const P = painter(d, who, q, 960, 540); if (!i) { P.paint(P.poster); show(P.cv); } lens[q.key] = P.len; text(`.pk [data-part=${q.key}] i`, mmss(P.len)); P.end(); }); mark(); }).catch((e) => { console.error(tr('영상 미리보기', 'Video preview'), e); });
   }
   function drop() { made.forEach((m) => URL.revokeObjectURL(m.url)); made.clear(); }
   function halt() { if (job) { job.stop = true; job.net.abort(); job = null; } }
@@ -156,10 +156,10 @@ window.Clip = (() => {
       const blob = await build(def, to, q, high, J, (i, n, cv, best) => { if (J !== job) return; if (best) { const c = document.createElement('canvas'); c.width = 960; c.height = 540; c.getContext('2d').drawImage(cv, 0, 0, 960, 540); poster = c.toDataURL('image/jpeg', .85); } // 표지: 이름이 다 핀 장면
         const p = Math.floor(i / n * 100); if (i % 6 === 1) { show(cv); text('.ln', `${mmss(i / FPS)} / ${mmss(n / FPS)}`); } if (p !== pct) { pct = p; text('.pn b', `${p}%`); const b = B().querySelector('.bar'); if (b) { b.setAttribute('aria-valuenow', p); b.firstChild.style.width = `${p}%`; } } });
       if (J !== job) return; job = null; for (const [k, m] of [...made].slice(0, Math.max(0, made.size - 1))) { URL.revokeObjectURL(m.url); made.delete(k); } made.set(key, { blob, poster, url: URL.createObjectURL(blob) }); paint('done');
-    } catch (e) { if (J !== job) return; job = null; console.error('영상 만들기', e); paint(e.cannot ? 'cannot' : 'fail'); }
+    } catch (e) { if (J !== job) return; job = null; console.error(tr('영상 만들기', 'Make a video'), e); paint(e.cannot ? 'cannot' : 'fail'); }
   }
   function save() { const a = document.createElement('a'); a.href = made.get(id()).url; a.download = file().name; a.hidden = true; document.body.append(a); a.click(); a.remove(); }
-  const send = () => navigator.share({ files: [file()] }).catch((e) => { if (e.name !== 'AbortError') { console.error('공유', e); save(); } });
+  const send = () => navigator.share({ files: [file()] }).catch((e) => { if (e.name !== 'AbortError') { console.error(tr('공유', 'Share'), e); save(); } });
   document.addEventListener('click', (e) => {
     if (!me.on) return; const b = e.target.closest('#clip-box [data-clip]'); if (b) ({ close, make, save, send, pick, hd, sd, other, stop: close })[b.dataset.clip](b);
     else if (e.target === B() && view !== 'make') { const r = B().getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) close(); } // 바깥을 누르면 닫는다. 만드는 중에는 그대로 둔다

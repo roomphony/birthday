@@ -1,5 +1,6 @@
 Copyright 2018 The Jua Project Authors (https://github.com/googlefonts/jua)
 BM JUA: Woowa Brothers (우아한형제들)
+Modified by OpenKapell, 2026: reduced character set, accented Latin letters added
 
 BM JUA (배달의민족 주아), www.woowahan.com. 글꼴 파일의 이름표에 "licensed under the SIL Open Font License, Version 1.1"이라고 적혀 있다.
 한글과 라틴 글자만 남겨 줄인 사본이다.

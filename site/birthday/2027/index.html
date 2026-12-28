@@ -1,46 +1,52 @@
 <!DOCTYPE html>
-<html lang="ko" data-look="sheep" data-root="../">
+<html lang="en" data-look="sheep" data-root="../">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0d1038">
-<title>2027 생일 노래 만들기 · OpenKapell</title>
-<meta name="description" content="이름을 적으면 양 2027마리가 생일 노래를 부릅니다. 영상으로 저장해 친구에게 보내세요.">
+<title>2027 Sheep Birthday Song · OpenKapell</title>
+<meta name="description" content="Type a name and 2027 sheep sing Happy Birthday. Save it as a video and send it to a friend.">
 <meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://openkapell.com/birthday/2027/">
-<meta property="og:title" content="2027 생일 노래 만들기">
-<meta property="og:description" content="이름을 적으면 양 2027마리가 생일 노래를 불러요">
+<meta property="og:title" content="2027 Sheep Birthday Song">
+<meta property="og:description" content="Type a name and 2027 sheep sing Happy Birthday.">
 <meta property="og:image" content="https://openkapell.com/birthday/2027/card.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://openkapell.com/birthday/2027/">
+<link rel="alternate" hreflang="en" href="https://openkapell.com/birthday/2027/">
+<link rel="alternate" hreflang="ko" href="https://openkapell.com/birthday/ko/2027/">
+<link rel="alternate" hreflang="x-default" href="https://openkapell.com/birthday/2027/">
 <link rel="icon" href="../icon.png">
 <link rel="stylesheet" href="../page.css">
 </head>
 <body>
 <main>
-  <h1 id="head"><span>이름을 적으면</span> <span>양 2027마리가 생일 노래를 불러요</span></h1>
+  <nav><b>OpenKapell</b><a id="lang" lang="ko" hreflang="ko" href="../ko/2027/">한국어</a></nav>
+  <h1 id="head"><span>Type a name and</span> <span>2027 sheep sing Happy Birthday</span></h1>
   <h1 id="got" hidden></h1>
-  <fieldset id="looks"><legend>무대 고르기</legend><label><input type="radio" name="look" value="animals"><span>동물 악단</span></label><label><input type="radio" name="look" value="sheep" checked><span>2027 붉은 양의 해</span></label></fieldset>
-  <div id="stage"><canvas id="stream" role="img" aria-label="2027 붉은 양의 해 무대"></canvas>
-    <button id="play" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><span>노래 듣기</span></button>
-    <div id="bar" hidden><button id="pause" type="button" aria-label="멈춤"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="노래 자리"><time id="clock">0:00</time></div>
+  <fieldset id="looks"><legend>Choose a stage</legend><label><input type="radio" name="look" value="animals"><span>Animal band</span></label><label><input type="radio" name="look" value="sheep" checked><span>2027 sheep</span></label></fieldset>
+  <div id="stage"><canvas id="stream" role="img" aria-label="The 2027 sheep stage"></canvas>
+    <button id="play" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><span>Play the song</span></button>
+    <div id="bar" hidden><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the song"><time id="clock">0:00</time></div>
   </div>
   <form id="who" autocomplete="off">
-    <label for="to">받는 사람</label>
-    <div class="in"><input id="to" type="text" placeholder="이름 (다섯 글자까지)" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done"><span id="count" aria-hidden="true">0/5</span></div>
-    <div class="act"><button id="make" class="g" type="button" disabled>영상 만들기</button><button id="link" type="button" disabled>링크 보내기</button></div>
-    <p id="tip" aria-live="polite">무대를 준비하고 있습니다. 오래 걸리면 화면을 새로 고쳐 주세요.</p>
+    <label for="to">Who is it for?</label>
+    <div class="in"><input id="to" type="text" placeholder="Name (up to 12 letters)" autocapitalize="words" autocomplete="off" spellcheck="false" enterkeyhint="done"><span id="count" aria-hidden="true">0/12</span></div>
+    <div class="act"><button id="make" class="g" type="button" disabled>Make a video</button><button id="link" type="button" disabled>Send a link</button></div>
+    <p id="tip" aria-live="polite">Setting up the stage. If this takes long, please reload the page.</p>
   </form>
-  <section id="card" hidden><button id="hear" class="g" type="button">내 이름 나오는 대목 듣기</button><button id="save" type="button">내 축하 영상 저장</button><button id="mine" type="button">나도 만들어 보내기</button></section>
-  <aside id="inapp" hidden><p></p><a class="g" id="out" hidden>다른 브라우저로 열기</a></aside>
-  <p class="safe">적은 이름과 만든 영상은 어디로도 보내지 않습니다. 저장하지도 않아서 화면을 닫으면 사라집니다.</p>
-  <footer><b>OpenKapell</b><span>무료 오픈소스 오케스트라 앱 · 곧 공개</span><a href="../about.html">만든 것과 이용 조건</a></footer>
+  <section id="card" hidden><button id="hear" class="g" type="button">Hear the part with my name</button><button id="save" type="button">Save my birthday video</button><button id="mine" type="button">Make one for a friend</button></section>
+  <aside id="inapp" hidden><p></p><a class="g" id="out" hidden>Open in another browser</a></aside>
+  <p class="safe">The name and the video are never uploaded. Nothing is saved here, so they are gone when you close the page.</p>
+  <footer><b>OpenKapell</b><span>Free, open-source orchestra app · coming soon</span><a href="../about.html">Credits and terms</a></footer>
 </main>
 <audio id="main-audio" preload="auto"></audio>
-<dialog id="clip-box" aria-label="영상 만들기"></dialog>
+<dialog id="clip-box" aria-label="Make a video"></dialog>
 <div id="toast" role="status" hidden></div>
 <div hidden><button id="ask-btn" type="button" hidden></button><button id="clip-btn" type="button" hidden></button></div>
 <script src="../song.js" defer></script>
