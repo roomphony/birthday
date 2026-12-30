@@ -6,17 +6,17 @@
 
 | 무대 | 주소 |
 |---|---|
-| 동물 악단 | https://openkapell.com/birthday/ko/ |
-| 2027 붉은 양의 해. 음표 하나에 양 한 마리, 끝에는 꼭 2027마리 | https://openkapell.com/birthday/ko/2027/ |
+| 동물 악단 | https://roomphony.com/birthday/ko/ |
+| 2027 붉은 양의 해. 음표 하나에 양 한 마리, 끝에는 꼭 2027마리 | https://roomphony.com/birthday/ko/2027/ |
 
 두 무대는 화면에서 바로 바꿀 수 있습니다. 소리는 같습니다. 기본 주소는 영어이고 한국어는 `ko/` 아래에 있습니다.
 
-[OpenKapell](https://github.com/openkapell)의 첫 페이지입니다. 서버가 없습니다. `site` 폴더의 파일만으로 돌아갑니다.
+[Roomphony](https://github.com/roomphony)의 첫 페이지입니다. 서버가 없습니다. `site` 폴더의 파일만으로 돌아갑니다.
 
 ## 개인 정보
 
 - 적은 이름과 만든 영상은 어디로도 보내지 않습니다. 쿠키는 쓰지 않습니다.
-- 방문 수는 Cloudflare Web Analytics로 셉니다. Cloudflare가 `openkapell.com`에서 페이지를 내보낼 때 통계 스크립트를 넣습니다. 연 페이지, 들어온 곳, 나라, 기기와 브라우저 종류, 화면이 뜨는 속도를 봅니다. 적은 이름은 들어가지 않습니다.
+- 방문 수는 Cloudflare Web Analytics로 셉니다. Cloudflare가 `roomphony.com`에서 페이지를 내보낼 때 통계 스크립트를 넣습니다. 연 페이지, 들어온 곳, 나라, 기기와 브라우저 종류, 화면이 뜨는 속도를 봅니다. 적은 이름은 들어가지 않습니다.
 - 이름은 화면이 열려 있는 동안만 기억합니다. 닫으면 사라집니다.
 - 링크로 보낼 때 이름은 주소의 `#` 뒤에 들어갑니다. 이 부분은 서버로 가지 않습니다. 다만 링크를 받은 사람과 메신저에는 보입니다.
 
@@ -40,4 +40,4 @@
 | 연주 소리 (`site/birthday/audio/`) | MuseSounds로 만든 완성 연주. **MIT가 아니고 감상 전용입니다.** 이 페이지와 여기서 만든 영상으로 듣고 나누는 것은 자유입니다. 소리 파일을 따로 나누어 주거나, 고치거나, 악기 소리를 떼어 재료로 쓰거나, AI 학습에 쓰지 마세요 |
 | 글꼴 (`site/birthday/fonts/`) | 배달의민족 주아체를 줄이고 유럽 글자를 더한 사본, SIL OFL 1.1 (`site/birthday/fonts/OFL.txt`) |
 
-이 폴더는 OpenKapell 앱의 `tools/birthday-page/build.js`가 만듭니다. 여기 파일을 직접 고치지 않습니다.
+이 폴더는 Roomphony 앱의 `tools/birthday-page/build.js`가 만듭니다. 여기 파일을 직접 고치지 않습니다.
